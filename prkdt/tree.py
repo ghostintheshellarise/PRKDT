@@ -149,6 +149,34 @@ class PartitionResistantKernelTree:
             return self.classes_[idx]
         return np.asarray(out, dtype=float)
 
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        if self.task != "classification":
+            raise ValueError("predict_proba is only available for classification")
+        return self.predict_proba_phi(self.feature_map.transform(X))
+
+    def predict_proba_phi(self, Phi: np.ndarray) -> np.ndarray:
+        if self.task != "classification":
+            raise ValueError("predict_proba_phi is only available for classification")
+        assert self.classes_ is not None and self.tree_ is not None
+        Phi = np.asarray(Phi, dtype=float)
+        k = len(self.classes_)
+        out = np.zeros((len(Phi), k), dtype=float)
+        for i, row in enumerate(Phi):
+            node = self.tree_
+            while not node.is_leaf:
+                assert node.feature is not None and node.threshold is not None
+                node = node.left if row[node.feature] <= node.threshold else node.right
+                assert node is not None
+            assert node.value is not None
+            counts = node.value.astype(float)
+            if counts.shape[0] < k:
+                padded = np.zeros(k, dtype=float)
+                padded[: counts.shape[0]] = counts
+                counts = padded
+            s = counts.sum()
+            out[i] = counts / s if s > 0 else np.full(k, 1.0 / k)
+        return out
+
     def _build(
         self,
         Phi: np.ndarray,

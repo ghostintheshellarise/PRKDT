@@ -1,0 +1,30 @@
+{
+  "classifier_api": {
+    "accuracy": 0.875,
+    "pipeline_accuracy": 0.8333333333333334
+  },
+  "regressor_api": {
+    "r2": 0.7027799910097099
+  },
+  "conformal_classifier": {
+    "aps": {
+      "empirical_coverage": 0.8944444444444445,
+      "target_coverage": 0.9,
+      "avg_set_size": 1.7,
+      "qhat": 0.9447472604638053
+    },
+    "threshold": {
+      "empirical_coverage": 0.8777777777777778,
+      "target_coverage": 0.9,
+      "avg_set_size": 1.461111111111111,
+      "qhat": 0.8333333333333334
+    }
+  },
+  "conformal_regressor": {
+    "empirical_coverage": 0.9733333333333334,
+    "target_coverage": 0.9,
+    "mean_width": 460.7893946694221,
+    "qhat": 230.39469733471097,
+    "r2": 0.6364353930122827
+  }
+}

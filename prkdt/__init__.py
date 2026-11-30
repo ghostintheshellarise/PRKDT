@@ -1,7 +1,13 @@
 """Partition-Resistant Kernel Decision Tree (PRKDT)."""
 
 from .kernel_map import KernelFeatureMap
-from .tree import PartitionResistantKernelTree
+from .tree import PartitionResistantKernelTree, TreeNode
+from .estimators import PRKDTClassifier, PRKDTRegressor
+from .conformal import (
+    SplitConformalClassifierState,
+    SplitConformalRegressorState,
+    conformal_quantile,
+)
 from .consensus import ConsensusKernelTree
 from .anchored import AnchoredKernelTree
 from .similarity import tree_structure_signature, signature_similarity
@@ -16,7 +22,13 @@ from .streaming import StreamingLandmarkMap, StreamingVerticalLandmarks, Quantil
 
 __all__ = [
     "KernelFeatureMap",
+    "TreeNode",
     "PartitionResistantKernelTree",
+    "PRKDTClassifier",
+    "PRKDTRegressor",
+    "SplitConformalClassifierState",
+    "SplitConformalRegressorState",
+    "conformal_quantile",
     "ConsensusKernelTree",
     "AnchoredKernelTree",
     "tree_structure_signature",
@@ -31,4 +43,4 @@ __all__ = [
     "QuantileSketch",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

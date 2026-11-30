@@ -16,6 +16,8 @@ from prkdt import (  # noqa: E402
     AnchoredKernelTree,
     ConsensusKernelTree,
     KernelFeatureMap,
+    PRKDTClassifier,
+    PRKDTRegressor,
     PartitionResistantKernelTree,
     StreamingLandmarkMap,
     VerticalFLSession,
@@ -75,6 +77,22 @@ def main() -> None:
     stream.partial_fit(Xh[-10:], force_rebuild=True)
     assert stream.feature_map.candidate_grid_ is not None
     assert stream.total_rebuilds_ >= 1
+
+    # sklearn-style API + conformal
+    clf = PRKDTClassifier(
+        n_components=12, max_depth=3, conformal=True, conformal_method="threshold",
+        conformal_size=0.25, alpha=0.2, random_state=0,
+    ).fit(Xh, yh)
+    assert clf.predict_proba(Xh[:5]).shape[1] == len(clf.classes_)
+    assert len(clf.predict_set(Xh[:5])) == 5
+
+    from sklearn.datasets import make_regression
+
+    Xr, yr = make_regression(n_samples=200, n_features=5, noise=5.0, random_state=0)
+    reg = PRKDTRegressor(
+        n_components=10, max_depth=3, conformal=True, conformal_size=0.25, alpha=0.2, random_state=0
+    ).fit(Xr, yr)
+    assert reg.predict_interval(Xr[:5]).shape == (5, 2)
 
     print("smoke_test: OK")
 

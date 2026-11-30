@@ -9,6 +9,7 @@ A hybrid decision tree that stays stable across data partitions by combining:
 5. **Anchored / Consensus modes** — *bit-identical* trees across shards
 6. **Vertical FL landmarks** — feature-sharded product kernels (no raw feature sharing)
 7. **Streaming landmark updates** — reservoir / farthest-point refresh with periodic Nyström rebuilds
+8. **scikit-learn estimators** — `PRKDTClassifier` / `PRKDTRegressor` with optional **split conformal** calibration
 
 ## Why vanilla trees change with partitions
 
@@ -27,27 +28,41 @@ Fit a `KernelFeatureMap` once on a **reference set** (full data, a public sketch
 | `VerticalKernelCoordinator` | Same φ as centralized RBF | Feature-sharded parties |
 | `StreamingLandmarkMap` | Shared evolving φ | Online / batch streams |
 
-## Quick start
+## Quick start (scikit-learn API)
 
 ```python
-from sklearn.datasets import make_moons
-from prkdt import (
-    KernelFeatureMap,
-    PartitionResistantKernelTree,
-    AnchoredKernelTree,
-    ConsensusKernelTree,
-)
+from sklearn.datasets import make_moons, make_regression
+from sklearn.model_selection import train_test_split
+from prkdt import PRKDTClassifier, PRKDTRegressor
 
 X, y = make_moons(n_samples=500, noise=0.2, random_state=0)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0)
 
-fmap = KernelFeatureMap(
-    method="nystrom", n_components=24, kernel="rbf",
-    landmark_strategy="farthest", random_state=0,
-).fit(X, n_thresholds=20)
+clf = PRKDTClassifier(
+    n_components=24, max_depth=4, conformal=True,
+    conformal_method="aps",  # or "threshold"
+    alpha=0.1, random_state=0,
+).fit(Xtr, ytr)
 
+proba = clf.predict_proba(Xte)       # conformal-calibrated probabilities
+sets = clf.predict_set(Xte)         # label sets with ≈90% coverage
+pred = clf.predict(Xte)
+
+Xr, yr = make_regression(n_samples=400, n_features=6, noise=8.0, random_state=0)
+reg = PRKDTRegressor(n_components=20, conformal=True, alpha=0.1, random_state=0).fit(Xr, yr)
+intervals = reg.predict_interval(Xr)  # shape (n, 2)
+```
+
+Works in `sklearn.pipeline.Pipeline` via the usual `fit` / `predict` / `get_params` / `clone` surface.
+
+### Low-level / federated API
+
+```python
+from prkdt import KernelFeatureMap, PartitionResistantKernelTree, AnchoredKernelTree, ConsensusKernelTree
+
+fmap = KernelFeatureMap(method="nystrom", n_components=24, random_state=0).fit(X)
 tree = PartitionResistantKernelTree(feature_map=fmap, max_depth=4).fit(X[:250], y[:250])
 anchored = AnchoredKernelTree(feature_map=fmap, max_depth=4).fit_reference(X, y)
-tree_a = anchored.adapt(X[:250], y[:250])
 consensus = ConsensusKernelTree(feature_map=fmap, max_depth=4).fit_partitions(
     [(X[:250], y[:250]), (X[250:], y[250:])]
 )
@@ -108,17 +123,20 @@ Policies: `reservoir` (uniform online sample), `farthest` (coverage repair), `hy
 ```bash
 python experiments/partition_stability.py
 python experiments/vertical_streaming.py
+python experiments/test_sklearn_conformal.py
 python experiments/smoke_test.py
 ```
 
-Vertical checks include product-kernel ≡ centralized Nyström (max abs diff ~1e-14) and tree structure match. Streaming checks online rebuild accuracy vs one-shot map.
+Vertical checks include product-kernel ≡ centralized Nyström (max abs diff ~1e-14) and tree structure match. Streaming checks online rebuild accuracy vs one-shot map. Conformal tests report empirical coverage vs `1 - α`.
 
 ## Layout
 
 ```
 prkdt/
+  estimators.py   # PRKDTClassifier / PRKDTRegressor (sklearn API)
+  conformal.py    # split conformal sets / intervals + calibrated proba
   kernel_map.py   # Nyström + RFF shared embeddings
-  tree.py         # PartitionResistantKernelTree (+ fit_phi)
+  tree.py         # PartitionResistantKernelTree (+ fit_phi / predict_proba)
   consensus.py    # ConsensusKernelTree (+ fit_phi_partitions)
   anchored.py     # frozen topology
   vertical.py     # feature-sharded parties + coordinator
@@ -127,6 +145,7 @@ prkdt/
 experiments/
   partition_stability.py
   vertical_streaming.py
+  test_sklearn_conformal.py
   smoke_test.py
 ```
 
