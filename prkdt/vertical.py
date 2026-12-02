@@ -246,6 +246,17 @@ class VerticalKernelCoordinator:
     def _combine(self, mats: List[np.ndarray]) -> np.ndarray:
         if not mats:
             raise ValueError("empty kernel list")
+        # Optional MLX acceleration for large product combines on Apple Silicon
+        if self.combine == "product" and len(mats) >= 2:
+            try:
+                from .backends import mlx_available
+
+                if mlx_available() and mats[0].size >= 256:
+                    from .backends.mlx_ops import product_combine_numpy
+
+                    return product_combine_numpy(mats)
+            except Exception:
+                pass
         out = np.ones_like(mats[0]) if self.combine == "product" else np.zeros_like(mats[0])
         for M in mats:
             if M.shape != out.shape:

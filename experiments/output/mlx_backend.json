@@ -1,0 +1,16 @@
+{
+  "resolve": {
+    "auto": "numpy",
+    "mlx_available": false,
+    "device": null
+  },
+  "numpy": {
+    "accuracy": 0.87,
+    "phi_shape": [
+      200,
+      12
+    ]
+  },
+  "mlx_parity": null,
+  "mlx_missing_raises": true
+}

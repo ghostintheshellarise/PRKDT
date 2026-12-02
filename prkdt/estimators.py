@@ -24,6 +24,7 @@ from .conformal import (
     SplitConformalClassifierState,
     SplitConformalRegressorState,
 )
+from .backends import BackendName
 from .kernel_map import KernelFeatureMap, KernelName, MethodName
 from .tree import PartitionResistantKernelTree
 
@@ -38,6 +39,7 @@ def _as_feature_map(
     landmark_strategy: str,
     n_thresholds: int,
     random_state: Optional[int],
+    backend: BackendName = "auto",
 ) -> KernelFeatureMap:
     if feature_map is not None:
         return feature_map
@@ -47,6 +49,7 @@ def _as_feature_map(
         kernel=kernel,
         gamma=gamma,
         landmark_strategy=landmark_strategy,  # type: ignore[arg-type]
+        backend=backend,
         random_state=0 if random_state is None else int(random_state),
     )
 
@@ -71,6 +74,7 @@ class _PRKDTBase(BaseEstimator):
         conformal: bool = False,
         conformal_size: float = 0.2,
         alpha: float = 0.1,
+        backend: BackendName = "auto",
         random_state: Optional[int] = None,
     ):
         self.feature_map = feature_map
@@ -87,6 +91,7 @@ class _PRKDTBase(BaseEstimator):
         self.conformal = conformal
         self.conformal_size = conformal_size
         self.alpha = alpha
+        self.backend = backend
         self.random_state = random_state
 
     def _ensure_map(self, X: np.ndarray) -> KernelFeatureMap:
@@ -102,6 +107,7 @@ class _PRKDTBase(BaseEstimator):
             landmark_strategy=self.landmark_strategy,
             n_thresholds=self.n_thresholds,
             random_state=self.random_state,
+            backend=self.backend,
         )
         if fmap.candidate_grid_ is None:
             fmap.fit(X, n_thresholds=self.n_thresholds)
@@ -175,6 +181,7 @@ class PRKDTClassifier(ClassifierMixin, _PRKDTBase):
         conformal_method: ConformalClassMethod = "aps",
         conformal_size: float = 0.2,
         alpha: float = 0.1,
+        backend: BackendName = "auto",
         random_state: Optional[int] = None,
     ):
         super().__init__(
@@ -192,6 +199,7 @@ class PRKDTClassifier(ClassifierMixin, _PRKDTBase):
             conformal=conformal,
             conformal_size=conformal_size,
             alpha=alpha,
+            backend=backend,
             random_state=random_state,
         )
         self.conformal_method = conformal_method
@@ -363,6 +371,7 @@ class PRKDTRegressor(RegressorMixin, _PRKDTBase):
         conformal: bool = False,
         conformal_size: float = 0.2,
         alpha: float = 0.1,
+        backend: BackendName = "auto",
         random_state: Optional[int] = None,
     ):
         super().__init__(
@@ -380,6 +389,7 @@ class PRKDTRegressor(RegressorMixin, _PRKDTBase):
             conformal=conformal,
             conformal_size=conformal_size,
             alpha=alpha,
+            backend=backend,
             random_state=random_state,
         )
 

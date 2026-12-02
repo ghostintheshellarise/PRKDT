@@ -1,6 +1,6 @@
 [project]
 name = "prkdt"
-version = "0.3.0"
+version = "0.4.0"
 description = "Partition-Resistant Kernel Decision Tree"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -10,6 +10,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+mlx = ["mlx>=0.20; platform_system=='Darwin' and platform_machine=='arm64'"]
 dev = []
 
 [build-system]

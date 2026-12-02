@@ -19,6 +19,7 @@ from .vertical import (
     vertical_equals_central,
 )
 from .streaming import StreamingLandmarkMap, StreamingVerticalLandmarks, QuantileSketch
+from .backends import mlx_available, resolve_backend, mlx_device_info
 
 __all__ = [
     "KernelFeatureMap",
@@ -41,6 +42,9 @@ __all__ = [
     "StreamingLandmarkMap",
     "StreamingVerticalLandmarks",
     "QuantileSketch",
+    "mlx_available",
+    "resolve_backend",
+    "mlx_device_info",
 ]
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

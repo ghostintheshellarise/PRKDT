@@ -10,6 +10,7 @@ A hybrid decision tree that stays stable across data partitions by combining:
 6. **Vertical FL landmarks** — feature-sharded product kernels (no raw feature sharing)
 7. **Streaming landmark updates** — reservoir / farthest-point refresh with periodic Nyström rebuilds
 8. **scikit-learn estimators** — `PRKDTClassifier` / `PRKDTRegressor` with optional **split conformal** calibration
+9. **Apple Silicon / MLX** — Metal-accelerated Gram, Nyström, and RFF transforms (`backend="mlx"`)
 
 ## Why vanilla trees change with partitions
 
@@ -41,7 +42,9 @@ Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0)
 clf = PRKDTClassifier(
     n_components=24, max_depth=4, conformal=True,
     conformal_method="aps",  # or "threshold"
-    alpha=0.1, random_state=0,
+    alpha=0.1,
+    backend="auto",  # "mlx" on Apple Silicon when installed, else NumPy
+    random_state=0,
 ).fit(Xtr, ytr)
 
 proba = clf.predict_proba(Xte)       # conformal-calibrated probabilities
@@ -54,6 +57,33 @@ intervals = reg.predict_interval(Xr)  # shape (n, 2)
 ```
 
 Works in `sklearn.pipeline.Pipeline` via the usual `fit` / `predict` / `get_params` / `clone` surface.
+
+## Apple Silicon (MLX)
+
+On Macs with Apple Silicon, install the optional MLX extra and set `backend="mlx"` (or leave `backend="auto"`):
+
+```bash
+pip install "prkdt[mlx]"
+# or: pip install mlx
+python examples/mlx_apple_silicon.py
+```
+
+```python
+from prkdt import KernelFeatureMap, PRKDTClassifier, mlx_available, mlx_device_info
+
+print(mlx_available(), mlx_device_info())
+
+fmap = KernelFeatureMap(n_components=48, backend="mlx", random_state=0).fit(X)
+clf = PRKDTClassifier(feature_map=fmap, backend="mlx", max_depth=5).fit(X, y)
+```
+
+What runs on Metal / unified memory:
+- RBF / Laplacian / linear / polynomial Gram matrices
+- Nyström whitening (`eigh` on CPU stream for stability, matmuls on GPU)
+- RFF projections and farthest-point landmark distances
+- Vertical FL Hadamard combines for larger Grams
+
+CART tree growth stays on NumPy (irregular control flow); embeddings are the dominant cost and are what MLX accelerates.
 
 ### Low-level / federated API
 
@@ -124,15 +154,17 @@ Policies: `reservoir` (uniform online sample), `farthest` (coverage repair), `hy
 python experiments/partition_stability.py
 python experiments/vertical_streaming.py
 python experiments/test_sklearn_conformal.py
+python experiments/test_mlx_backend.py
 python experiments/smoke_test.py
 ```
 
-Vertical checks include product-kernel ≡ centralized Nyström (max abs diff ~1e-14) and tree structure match. Streaming checks online rebuild accuracy vs one-shot map. Conformal tests report empirical coverage vs `1 - α`.
+Vertical checks include product-kernel ≡ centralized Nyström (max abs diff ~1e-14) and tree structure match. Streaming checks online rebuild accuracy vs one-shot map. Conformal tests report empirical coverage vs `1 - α`. MLX tests skip parity checks on non-Apple hosts.
 
 ## Layout
 
 ```
 prkdt/
+  backends/       # NumPy / MLX (Apple Silicon) compute backends
   estimators.py   # PRKDTClassifier / PRKDTRegressor (sklearn API)
   conformal.py    # split conformal sets / intervals + calibrated proba
   kernel_map.py   # Nyström + RFF shared embeddings
@@ -142,10 +174,13 @@ prkdt/
   vertical.py     # feature-sharded parties + coordinator
   streaming.py    # StreamingLandmarkMap + StreamingVerticalLandmarks
   similarity.py   # structure signatures
+examples/
+  mlx_apple_silicon.py
 experiments/
   partition_stability.py
   vertical_streaming.py
   test_sklearn_conformal.py
+  test_mlx_backend.py
   smoke_test.py
 ```
 
