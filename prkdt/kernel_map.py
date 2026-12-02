@@ -153,6 +153,10 @@ class KernelFeatureMap:
             return fn(X, Y, self.gamma_, self.degree)
         return fn(X, Y, self.gamma_)
 
+    # Back-compat alias used by vertical FL equivalence helpers
+    def _kernel(self, X: np.ndarray, Y: np.ndarray) -> np.ndarray:
+        return self._kernel_numpy(X, Y)
+
     def _select_landmarks(self, X: np.ndarray, m: int, rng: np.random.Generator) -> np.ndarray:
         n = X.shape[0]
         if self.landmark_strategy == "uniform" or m >= n:
