@@ -376,6 +376,7 @@ def vertical_equals_central(
         random_state=random_state,
     )
     # Force the same landmarks / gamma, then build W the same way
+    fmap_c.backend_ = "numpy"
     fmap_c.n_features_in_ = X.shape[1]
     fmap_c.gamma_ = coord.shared_gamma if coord.shared_gamma is not None else 1.0 / X.shape[1]
     fmap_c.landmarks_ = X[ids]
